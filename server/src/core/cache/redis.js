@@ -4,16 +4,29 @@ const logger = require('../logger');
 
 let client = null;
 
+// Upstash port 10560 = plain TCP (no TLS)
+// Upstash port 6380  = TLS
+const TLS_PORTS = [6380, 6379];
+
 function getRedisClient() {
   if (!client) {
+    const useTls = TLS_PORTS.includes(env.redis.port) &&
+                   env.redis.host !== 'localhost' &&
+                   env.redis.host !== '127.0.0.1';
+
     client = new Redis({
       host: env.redis.host,
       port: env.redis.port,
       password: env.redis.password || undefined,
-      // Upstash (and most cloud Redis providers) require TLS
-      tls: env.redis.host !== 'localhost' ? {} : undefined,
+      ...(useTls && {
+        tls: { servername: env.redis.host, rejectUnauthorized: false },
+      }),
       lazyConnect: true,
       retryStrategy: (times) => Math.min(times * 50, 2000),
+      reconnectOnError: (err) => {
+        const targetErrors = ['READONLY', 'ECONNRESET'];
+        return targetErrors.some((e) => err.message.includes(e));
+      },
     });
 
     client.on('connect', () => logger.info('Redis connected'));

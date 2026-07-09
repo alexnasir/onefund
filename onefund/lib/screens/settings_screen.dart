@@ -228,9 +228,9 @@ class _SwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(12)),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
       child: SwitchListTile(
         secondary: Icon(icon, color: Colors.indigo),
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),

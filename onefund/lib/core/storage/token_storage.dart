@@ -1,34 +1,47 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Manages JWT tokens in secure platform storage.
+/// Cross-platform token storage — singleton prefs instance to avoid race conditions.
 class TokenStorage {
   TokenStorage._();
 
-  static const _storage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
+  static const _accessKey  = 'onefund_access_token';
+  static const _refreshKey = 'onefund_refresh_token';
 
-  static const _accessKey  = 'access_token';
-  static const _refreshKey = 'refresh_token';
+  // Cached instance — avoids async init races
+  static SharedPreferences? _prefs;
+
+  static Future<SharedPreferences> _getPrefs() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    return _prefs!;
+  }
 
   static Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
   }) async {
-    await Future.wait([
-      _storage.write(key: _accessKey,  value: accessToken),
-      _storage.write(key: _refreshKey, value: refreshToken),
-    ]);
+    final prefs = await _getPrefs();
+    await prefs.setString(_accessKey,  accessToken);
+    await prefs.setString(_refreshKey, refreshToken);
+    // Force flush on web
+    _prefs = prefs;
   }
 
-  static Future<String?> getAccessToken()  => _storage.read(key: _accessKey);
-  static Future<String?> getRefreshToken() => _storage.read(key: _refreshKey);
+  static Future<String?> getAccessToken() async {
+    final prefs = await _getPrefs();
+    // Reload from disk to ensure we have latest value
+    await prefs.reload();
+    return prefs.getString(_accessKey);
+  }
+
+  static Future<String?> getRefreshToken() async {
+    final prefs = await _getPrefs();
+    return prefs.getString(_refreshKey);
+  }
 
   static Future<void> clear() async {
-    await Future.wait([
-      _storage.delete(key: _accessKey),
-      _storage.delete(key: _refreshKey),
-    ]);
+    final prefs = await _getPrefs();
+    await prefs.remove(_accessKey);
+    await prefs.remove(_refreshKey);
   }
 
   static Future<bool> hasToken() async {

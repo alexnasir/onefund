@@ -10,6 +10,18 @@ import 'screens/settings_screen.dart';
 import 'models/dashboard_model.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Suppress the non-fatal Flutter web engine ViewInsets assertion
+  // triggered by browser resize before the keyboard insets are initialised.
+  final originalOnError = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    if (details.exception.toString().contains('ViewInsets cannot be negative')) {
+      return; // swallow silently
+    }
+    originalOnError?.call(details);
+  };
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => AuthViewModel()..init(),
@@ -262,12 +274,15 @@ class _CategoryGrid extends StatelessWidget {
   final List<_CategoryItem> categories;
   const _CategoryGrid({required this.categories});
 
-  static const _screens = [
-    OrdersScreen(),
-    CustomersScreen(),
-    ReportsScreen(),
-    SettingsScreen(),
-  ];
+  static Widget _screenForIndex(int index) {
+    switch (index) {
+      case 0: return const OrdersScreen();
+      case 1: return const CustomersScreen();
+      case 2: return const ReportsScreen();
+      case 3: return const SettingsScreen();
+      default: return const SizedBox.shrink();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +305,7 @@ class _CategoryGrid extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => _screens[index]),
+              MaterialPageRoute(builder: (_) => _screenForIndex(index)),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -334,38 +349,41 @@ class _RecentOrdersList extends StatelessWidget {
       itemBuilder: (_, i) {
         final o = orders[i];
         final color = _statusColor(o.status);
-        return ListTile(
-          tileColor: Colors.white,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16)),
-          leading: CircleAvatar(
-            backgroundColor: Colors.indigo.shade50,
-            child: const Icon(Icons.receipt_long, color: Colors.indigo),
-          ),
-          title: Text(o.orderNumber,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(o.customerName ?? 'Unknown'),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('KES ${o.total.toStringAsFixed(0)}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6)),
-                child: Text(
-                  o.status[0].toUpperCase() + o.status.substring(1),
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600),
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            leading: CircleAvatar(
+              backgroundColor: Colors.indigo.shade50,
+              child: const Icon(Icons.receipt_long, color: Colors.indigo),
+            ),
+            title: Text(o.orderNumber,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(o.customerName ?? 'Unknown'),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('KES ${o.total.toStringAsFixed(0)}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                      color: color.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6)),
+                  child: Text(
+                    o.status[0].toUpperCase() + o.status.substring(1),
+                    style: TextStyle(
+                        color: color,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

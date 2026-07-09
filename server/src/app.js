@@ -15,12 +15,30 @@ const app = express();
 
 // ─── Security ────────────────────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: env.cors.origin,
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, Postman)
+    if (!origin) return callback(null, true);
+
+    // In development: allow any localhost / 127.0.0.1 port (Flutter web picks random ports)
+    if (env.isDev) {
+      const isLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      if (isLocalhost) return callback(null, true);
+    }
+
+    // In production: check against the explicit allow-list
+    if (env.cors.origin.includes(origin)) return callback(null, true);
+
+    callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions)); // pre-flight for all routes
 
 // ─── Performance ─────────────────────────────────────────────────────────────
 app.use(compression());

@@ -3,31 +3,9 @@ import 'package:provider/provider.dart';
 import '../viewmodels/orders_viewmodel.dart';
 import '../models/order_model.dart';
 
-class OrdersScreen extends StatefulWidget {
+/// OrdersScreen owns the ChangeNotifierProvider so the VM is always available.
+class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
-
-  @override
-  State<OrdersScreen> createState() => _OrdersScreenState();
-}
-
-class _OrdersScreenState extends State<OrdersScreen> {
-  final _searchCtrl = TextEditingController();
-
-  static const _statuses = ['all', 'pending', 'processing', 'delivered', 'cancelled'];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<OrdersViewModel>().load(reset: true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +28,9 @@ class _OrdersBodyState extends State<_OrdersBody> {
   final _scrollCtrl = ScrollController();
   String _selectedStatus = 'all';
 
-  static const _statuses = ['all', 'pending', 'processing', 'delivered', 'cancelled'];
+  static const _statuses = [
+    'all', 'pending', 'processing', 'delivered', 'cancelled'
+  ];
 
   @override
   void initState() {
@@ -59,7 +39,8 @@ class _OrdersBodyState extends State<_OrdersBody> {
   }
 
   void _onScroll() {
-    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 200) {
+    if (_scrollCtrl.position.pixels >=
+        _scrollCtrl.position.maxScrollExtent - 200) {
       context.read<OrdersViewModel>().load();
     }
   }
@@ -78,24 +59,23 @@ class _OrdersBodyState extends State<_OrdersBody> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Orders', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('Orders',
+            style: TextStyle(fontWeight: FontWeight.w800)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => vm.refresh(),
-          ),
+              icon: const Icon(Icons.refresh), onPressed: vm.refresh),
         ],
       ),
       body: Column(
         children: [
-          // Search bar
+          // Search
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
               controller: _searchCtrl,
-              onChanged: (v) => vm.setSearch(v),
+              onChanged: vm.setSearch,
               decoration: InputDecoration(
                 hintText: 'Search orders...',
                 prefixIcon: const Icon(Icons.search),
@@ -109,7 +89,7 @@ class _OrdersBodyState extends State<_OrdersBody> {
             ),
           ),
 
-          // Status filter chips
+          // Status chips
           SizedBox(
             height: 44,
             child: ListView.separated(
@@ -121,7 +101,8 @@ class _OrdersBodyState extends State<_OrdersBody> {
                 final s = _statuses[i];
                 final selected = _selectedStatus == s;
                 return FilterChip(
-                  label: Text(s[0].toUpperCase() + s.substring(1)),
+                  label: Text(
+                      s[0].toUpperCase() + s.substring(1)),
                   selected: selected,
                   onSelected: (_) {
                     setState(() => _selectedStatus = s);
@@ -140,25 +121,33 @@ class _OrdersBodyState extends State<_OrdersBody> {
             child: vm.isLoading && vm.orders.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : vm.error != null && vm.orders.isEmpty
-                    ? _ErrorView(message: vm.error!, onRetry: vm.refresh)
+                    ? _ErrorView(
+                        message: vm.error!, onRetry: vm.refresh)
                     : vm.orders.isEmpty
-                        ? const _EmptyView(message: 'No orders found.')
+                        ? const _EmptyView(
+                            message: 'No orders found.')
                         : RefreshIndicator(
                             onRefresh: vm.refresh,
                             child: ListView.separated(
                               controller: _scrollCtrl,
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                              itemCount: vm.orders.length + (vm.hasMore ? 1 : 0),
-                              separatorBuilder: (_, __) => const SizedBox(height: 10),
+                              padding: const EdgeInsets.fromLTRB(
+                                  16, 0, 16, 16),
+                              itemCount: vm.orders.length +
+                                  (vm.hasMore ? 1 : 0),
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
                               itemBuilder: (_, i) {
                                 if (i == vm.orders.length) {
                                   return const Center(
-                                      child: Padding(
-                                    padding: EdgeInsets.all(16),
-                                    child: CircularProgressIndicator(),
-                                  ));
+                                    child: Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child:
+                                          CircularProgressIndicator(),
+                                    ),
+                                  );
                                 }
-                                return _OrderCard(order: vm.orders[i], vm: vm);
+                                return _OrderCard(
+                                    order: vm.orders[i]);
                               },
                             ),
                           ),
@@ -171,15 +160,15 @@ class _OrdersBodyState extends State<_OrdersBody> {
 
 class _OrderCard extends StatelessWidget {
   final OrderModel order;
-  final OrdersViewModel vm;
-  const _OrderCard({required this.order, required this.vm});
+  const _OrderCard({required this.order});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
           CircleAvatar(
@@ -196,8 +185,8 @@ class _OrderCard extends StatelessWidget {
                         fontWeight: FontWeight.w700, fontSize: 14)),
                 const SizedBox(height: 2),
                 Text(order.customerName ?? 'Unknown',
-                    style:
-                        TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                    style: TextStyle(
+                        color: Colors.grey.shade600, fontSize: 12)),
               ],
             ),
           ),
@@ -207,7 +196,8 @@ class _OrderCard extends StatelessWidget {
               Text('KES ${order.total.toStringAsFixed(0)}',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              _StatusBadge(status: order.status, color: order.statusColor),
+              _StatusBadge(
+                  status: order.status, color: order.statusColor),
             ],
           ),
         ],
@@ -247,11 +237,13 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 48, color: Colors.red.shade300),
+            Icon(Icons.error_outline,
+                size: 48, color: Colors.red.shade300),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
+            FilledButton(
+                onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       );
@@ -266,10 +258,12 @@ class _EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inbox_outlined, size: 48, color: Colors.grey.shade400),
+            Icon(Icons.inbox_outlined,
+                size: 48, color: Colors.grey.shade400),
             const SizedBox(height: 12),
             Text(message,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 15)),
+                style: TextStyle(
+                    color: Colors.grey.shade600, fontSize: 15)),
           ],
         ),
       );

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../storage/token_storage.dart';
 import '../constants/api_constants.dart';
@@ -17,12 +16,14 @@ class ApiClient {
 
   Future<Map<String, String>> _headers({bool auth = true}) async {
     final headers = <String, String>{
-      HttpHeaders.contentTypeHeader: 'application/json',
-      HttpHeaders.acceptHeader: 'application/json',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
     };
     if (auth) {
       final token = await TokenStorage.getAccessToken();
-      if (token != null) headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
     }
     return headers;
   }
