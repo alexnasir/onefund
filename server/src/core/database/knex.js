@@ -1,3 +1,4 @@
+const path = require('path');
 const knex = require('knex');
 const env = require('../config/env');
 const logger = require('../logger');
@@ -18,11 +19,11 @@ const db = knex({
     max: env.db.poolMax,
   },
   migrations: {
-    directory: './migrations',
+    directory: path.join(__dirname, 'migrations'),
     tableName: 'knex_migrations',
   },
   seeds: {
-    directory: './seeds',
+    directory: path.join(__dirname, 'seeds'),
   },
   debug: env.isDev,
 });
