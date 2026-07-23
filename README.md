@@ -266,20 +266,6 @@ Admin@1234
 - Audit Logs
 - AI Business Insights
 
----
-
-# 📸 Screenshots
-
-> Add screenshots of your application here.
-
-```
-/screenshots
-    dashboard.png
-    login.png
-    orders.png
-    customers.png
-    reports.png
-```
 
 ---
 
